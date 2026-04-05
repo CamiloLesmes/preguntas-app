@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para ti 💌</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    margin: 0;
+}
+
+.app {
+    max-width: 420px;
+    margin: auto;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    width: 100%;
+    box-shadow: 0px 15px 35px rgba(0,0,0,0.2);
+    transition: all 0.3s ease;
+}
+
+.fade {
+    opacity: 0;
+    transform: translateY(20px);
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+button:active {
+    transform: scale(0.92);
+    opacity: 0.8;
+}
+
+.yes { background: #4CAF50; color: white; }
+.no { background: #f44336; color: white; }
+
+textarea {
+    width: 100%;
+    height: 90px;
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+}
+
+.progress {
+    height: 6px;
+    background: #eee;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.bar {
+    height: 6px;
+    background: #ff6b81;
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.4s ease;
+}
+</style>
+</head>
+
+<body>
+
+<iframe name="hidden_iframe" style="display:none;"></iframe>
+
+<div class="app">
+  <div class="card" id="card">
+    <div class="progress"><div id="bar" class="bar"></div></div>
+    <h3 id="titulo"></h3>
+    <p id="pregunta"></p>
+    <div id="opciones"></div>
+  </div>
+</div>
+
+<script>
+
+const preguntas = [
+    { texto: "Sé que puede incomodarte esto, pero quiero ser sincero contigo… ¿quieres responder estas preguntas?", tipo: "si_no" },
+    { texto: "¿Aún me quieres?", tipo: "si_no" },
+    { texto: "¿Te gusta compartir tiempo conmigo o estar conmigo?", tipo: "si_no" },
+    { texto: "¿Por qué dijiste que no querías seguir haciéndome daño?", tipo: "texto" },
+    { texto: "Si te dijera que volviéramos a intentarlo… ¿lo harías?", tipo: "si_no" },
+    { texto: "De verdad… ¿quisieras ir de viaje conmigo?", tipo: "si_no" },
+    { texto: "Sé que tal vez estés intentando algo con alguien más o hablando con alguien mas por eso te hago la anterior pregunta.. solo de pronto no quiero seguir con una pequeña esperanza de volver contigo cuando tu pues no sientes lo mismo. Perdón si incomoda.", tipo: "texto" }
+];
+
+let respuestas = [];
+let i = 0;
+
+function actualizarBarra() {
+    document.getElementById("bar").style.width = (i / preguntas.length) * 100 + "%";
+}
+
+function animarCambio(callback) {
+    const card = document.getElementById("card");
+    card.classList.add("fade");
+    setTimeout(() => {
+        callback();
+        card.classList.remove("fade");
+    }, 200);
+}
+
+function mostrarPregunta() {
+    actualizarBarra();
+
+    const p = preguntas[i];
+    document.getElementById("titulo").innerText = "Pregunta " + (i + 1);
+    document.getElementById("pregunta").innerText = p.texto;
+
+    const opciones = document.getElementById("opciones");
+    opciones.innerHTML = "";
+
+    if (p.tipo === "si_no") {
+        opciones.innerHTML = `
+            <button class="yes" onclick="guardar('Si')">Sí 💚</button>
+            <button class="no" onclick="guardar('No')">No 💔</button>
+        `;
+    }
+
+    if (p.tipo === "texto") {
+        opciones.innerHTML = `
+            <textarea id="texto" placeholder="Escribe aquí..."></textarea>
+            <button onclick="guardarTexto()">Siguiente ➜</button>
+        `;
+    }
+}
+
+function guardar(resp) {
+    animarCambio(() => {
+        respuestas.push(resp);
+        siguiente();
+    });
+}
+
+function guardarTexto() {
+    animarCambio(() => {
+        respuestas.push(document.getElementById("texto").value);
+        siguiente();
+    });
+}
+
+function siguiente() {
+    i++;
+    if (i < preguntas.length) {
+        mostrarPregunta();
+    } else {
+        enviar();
+    }
+}
+
+function enviar() {
+    const form = document.createElement("form");
+    form.action = "https://docs.google.com/forms/d/e/1FAIpQLSc2WwnTWWnLmPt9lmAiis4imQgXaUJIi_cWjDa8EExjBgSLIg/formResponse";
+    form.method = "POST";
+    form.target = "hidden_iframe";
+
+    function add(name, value) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    }
+
+    add("entry.1675787412", respuestas[0]);
+    add("entry.581920931", respuestas[1]);
+    add("entry.478181545", respuestas[2]);
+    add("entry.59628192", respuestas[3]);
+    add("entry.187263949", respuestas[4]);
+    add("entry.439282817", respuestas[5]);
+    add("entry.776045926", respuestas[6]);
+
+    document.body.appendChild(form);
+    form.submit();
+
+    document.getElementById("card").innerHTML =
+        "<h2>Gracias 💌</h2><p>Valoro mucho tu sinceridad.</p>";
+}
+
+mostrarPregunta();
+
+</script>
+
+</body>
+</html>
